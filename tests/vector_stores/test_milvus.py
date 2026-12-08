@@ -83,6 +83,19 @@ class TestMilvusDB:
         assert inserted_data[1]['id'] == 'id2'
         assert inserted_data[2]['id'] == 'id3'
 
+    @pytest.mark.parametrize("id_count, vector_count, payload_count", [(1, 2, 2), (2, 1, 2), (2, 2, 1)])
+    def test_batch_insert_rejects_mismatched_lengths(
+        self, milvus_db, mock_milvus_client, id_count, vector_count, payload_count
+    ):
+        ids = ["id1", "id2"][:id_count]
+        vectors = [[0.1] * 1536, [0.2] * 1536][:vector_count]
+        payloads = [{"user_id": "alice"}, {"user_id": "bob"}][:payload_count]
+
+        with pytest.raises(ValueError, match=f"ids={id_count}, vectors={vector_count}, payloads={payload_count}"):
+            milvus_db.insert(ids=ids, vectors=vectors, payloads=payloads)
+
+        mock_milvus_client.insert.assert_not_called()
+
     def test_create_filter_string_value(self, milvus_db):
         """Test filter creation for string metadata values."""
         filters = {"user_id": "alice"}

@@ -130,7 +130,17 @@ class MilvusDB(VectorStoreBase):
             vectors (List[List[float]]): List of vectors to insert.
             payloads (List[Dict], optional): List of payloads corresponding to vectors.
             ids (List[str], optional): List of IDs corresponding to vectors.
+
+        Raises:
+            ValueError: If the numbers of IDs, vectors, and payloads differ.
         """
+        id_count, vector_count, payload_count = len(ids), len(vectors), len(payloads)
+        if not (id_count == vector_count == payload_count):
+            raise ValueError(
+                "Milvus insert requires equal batch lengths: "
+                f"ids={id_count}, vectors={vector_count}, payloads={payload_count}"
+            )
+
         # Batch insert all records at once for better performance and consistency.
         # Only include the `text` field when the collection's schema has it — legacy
         # collections created pre-v3 reject unknown top-level fields.
